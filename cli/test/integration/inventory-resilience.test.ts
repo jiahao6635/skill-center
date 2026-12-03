@@ -95,7 +95,7 @@ describe('inventory resilience', () => {
     expect(r2.exitCode).toBe(0)
 
     const inventory = JSON.parse(
-      await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8')
+      await readFile(join(env.home, '.skillhub', 'inventory.skill-center.json'), 'utf-8')
     ) as { items: Array<{ slug: string; targets: Array<{ installDir: string }> }> }
 
     const slugs = inventory.items.map(i => i.slug).sort()

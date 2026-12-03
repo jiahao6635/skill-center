@@ -30,7 +30,16 @@ export async function runDoctor(cwd: string, home?: string): Promise<DoctorResul
   const conflicts: DoctorResult['conflicts'] = []
 
   // Scan <cwd>/.*/skills/<slug>/.skillhub/metadata.json
-  const entries = await scanMetadata(cwd, skipped)
+  const entries = []
+  for (const entry of await scanMetadata(cwd, skipped)) {
+    try {
+      await store.assertIndependentTargets([entry.installDir])
+      entries.push(entry)
+    } catch (error) {
+      if (!(error instanceof CliError)) throw error
+      skipped.push({ path: entry.installDir, reason: 'managed by the original CLI' })
+    }
+  }
 
   // Group by registry + namespace + slug
   const groups = new Map<string, { metadata: MetadataJson; installDir: string }[]>()
@@ -65,12 +74,7 @@ export async function runDoctor(cwd: string, home?: string): Promise<DoctorResul
   }
 
   // Read old inventory
-  let oldInventory: Inventory
-  try {
-    oldInventory = await store.read()
-  } catch {
-    oldInventory = { items: [] }
-  }
+  const oldInventory = await store.readOwned()
 
   // Collect scanned installDirs
   const scannedInstallDirs = new Set<string>()

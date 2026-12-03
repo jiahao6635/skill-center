@@ -42,7 +42,7 @@ describe('doctor command', () => {
     expect(json.ok).toBe(true)
     expect(typeof json.inventoryPath).toBe('string')
     expect(json.inventoryPath).toContain('.skillhub')
-    expect(json.inventoryPath).toContain('inventory.json')
+    expect(json.inventoryPath).toContain('inventory.skill-center.json')
     expect(json.backupPath).toBeNull()
     expect(json.itemsScanned).toBe(0)
     expect(json.targetsScanned).toBe(0)
@@ -63,12 +63,12 @@ describe('doctor command', () => {
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Inventory:')
     expect(result.stdout).toContain('.skillhub')
-    expect(result.stdout).toContain('inventory.json')
+    expect(result.stdout).toContain('inventory.skill-center.json')
     expect(result.stdout).toContain('Scanned: 0 items, 0 targets')
     expect(result.stdout).not.toContain('Backup:')
   })
 
-  test('doctor rebuilds inventory.json from seeded metadata files', async () => {
+  test('doctor rebuilds inventory.skill-center.json from seeded metadata files', async () => {
     const { home, cwd } = await createTempHome()
 
     await seedSkill(cwd, {
@@ -91,7 +91,7 @@ describe('doctor command', () => {
 
     expect(result.exitCode).toBe(0)
 
-    const inventoryPath = join(home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(home, '.skillhub', 'inventory.skill-center.json')
     const raw = await readFile(inventoryPath, 'utf-8')
     const inventory = JSON.parse(raw) as { items: Array<{
       namespace: string
@@ -140,7 +140,7 @@ describe('doctor command', () => {
     expect(Array.isArray(json.skipped)).toBe(true)
     expect(json.conflicts).toHaveLength(0)
     expect(typeof json.inventoryPath).toBe('string')
-    expect(json.inventoryPath).toContain('inventory.json')
+    expect(json.inventoryPath).toContain('inventory.skill-center.json')
   })
 
   // -------------------------------------------------------------------------
@@ -198,7 +198,7 @@ describe('doctor command', () => {
 
     // The persisted inventory must mirror the JSON output: no items.
     const inventory = JSON.parse(
-      await readFile(join(home, '.skillhub', 'inventory.json'), 'utf-8')
+      await readFile(join(home, '.skillhub', 'inventory.skill-center.json'), 'utf-8')
     ) as { items: unknown[] }
     expect(inventory.items).toHaveLength(0)
   })
@@ -270,18 +270,18 @@ describe('doctor command', () => {
 
     expect(json.itemsScanned).toBe(1) // only good-skill
     const inventory = JSON.parse(
-      await readFile(join(home, '.skillhub', 'inventory.json'), 'utf-8')
+      await readFile(join(home, '.skillhub', 'inventory.skill-center.json'), 'utf-8')
     ) as { items: Array<{ slug: string }> }
     expect(inventory.items).toHaveLength(1)
     expect(inventory.items[0]?.slug).toBe('good-skill')
   })
 
-  test('doctor backs up existing inventory.json and reports backupPath', async () => {
+  test('doctor backs up existing inventory.skill-center.json and reports backupPath', async () => {
     const { home, cwd } = await createTempHome()
 
     const skillhubDir = join(home, '.skillhub')
     await mkdir(skillhubDir, { recursive: true })
-    const inventoryPath = join(skillhubDir, 'inventory.json')
+    const inventoryPath = join(skillhubDir, 'inventory.skill-center.json')
     const originalContent = JSON.stringify({ items: [{ registry: 'old', namespace: 'x', slug: 'y', version: '0.0.1', targets: [] }] })
     await writeFile(inventoryPath, originalContent)
 
@@ -297,7 +297,7 @@ describe('doctor command', () => {
     expect(backupContent).toBe(originalContent)
 
     expect(result.stdout).toContain('Backup:')
-    expect(result.stdout).toContain('inventory.json.bak')
+    expect(result.stdout).toContain('inventory.skill-center.json.bak')
   })
 
   test('doctor merges with existing inventory and preserves out-of-cwd entries', async () => {
@@ -305,7 +305,7 @@ describe('doctor command', () => {
 
     const skillhubDir = join(home, '.skillhub')
     await mkdir(skillhubDir, { recursive: true })
-    const inventoryPath = join(skillhubDir, 'inventory.json')
+    const inventoryPath = join(skillhubDir, 'inventory.skill-center.json')
 
     await writeFile(inventoryPath, JSON.stringify({
       items: [

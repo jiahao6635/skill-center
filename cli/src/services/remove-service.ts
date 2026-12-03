@@ -48,6 +48,8 @@ export async function removeLocalSkill(options: RemoveLocalOptions): Promise<Rem
     throw new CliError(`no matching targets for agents: ${options.agents?.join(', ')}`, EXIT.generic)
   }
 
+  await store.assertIndependentTargets(targetsToRemove.map(({ target }) => target.installDir))
+
   const removed: RemoveResult['removed'] = []
 
   for (const { item, target } of targetsToRemove) {

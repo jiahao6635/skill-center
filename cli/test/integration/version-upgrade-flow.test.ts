@@ -8,7 +8,7 @@
  *
  * Coverage focus (per test-case-design-skill methodology):
  *   - VU1 (state-transition): full v1 → v2 upgrade lifecycle. Asserts that
- *     metadata.json, inventory.json AND the on-disk bundle all reflect v2
+ *     metadata.json, inventory.skill-center.json AND the on-disk bundle all reflect v2
  *     after `install --force`, with no orphaned v1 entry left behind.
  *   - VU2 (equivalence-class on `--version`): pinning to a specific version
  *     forwards `?version=` to /resolve so the registry can serve the
@@ -39,7 +39,7 @@ describe('version upgrade flow', () => {
   //   1. Registry serves pdf-parser@1.0.0 → install → metadata=v1, content=v1
   //   2. Stop registry, start a new one serving pdf-parser@2.0.0
   //   3. Install --force using the new registry URL
-  //   4. metadata.json, inventory.json AND on-disk SKILL.md all reflect v2
+  //   4. metadata.json, inventory.skill-center.json AND on-disk SKILL.md all reflect v2
   // -------------------------------------------------------------------------
   test('VU1 install v1 then upgrade to v2 with --force replaces metadata, inventory, and content', async () => {
     const env = await createTempHome()
@@ -68,7 +68,7 @@ describe('version upgrade flow', () => {
 
     const skillFile = join(installDir, 'pdf-parser', 'SKILL.md')
     const metaPath = join(installDir, 'pdf-parser', '.skillhub', 'metadata.json')
-    const inventoryPath = join(env.home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(env.home, '.skillhub', 'inventory.skill-center.json')
 
     {
       const meta = JSON.parse(await readFile(metaPath, 'utf-8'))

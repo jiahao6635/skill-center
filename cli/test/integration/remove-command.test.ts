@@ -15,11 +15,11 @@ afterEach(() => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Write a minimal inventory.json under <home>/.skillhub/ */
+/** Write a minimal inventory.skill-center.json under <home>/.skillhub/ */
 async function seedInventory(home: string, items: object[]) {
   const dir = `${home}/.skillhub`
   await mkdir(dir, { recursive: true })
-  await writeFile(`${dir}/inventory.json`, JSON.stringify({ items }, null, 2))
+  await writeFile(`${dir}/inventory.skill-center.json`, JSON.stringify({ items }, null, 2))
 }
 
 /** Create the install directory on disk so the remove service finds it. */
@@ -351,7 +351,7 @@ describe('remove command — local remove (P1)', () => {
   // P1: --agent on a multi-target inventory leaves OTHER agents' targets
   // intact in the inventory file (not just in the JSON envelope).
   // -------------------------------------------------------------------------
-  test('--agent removes one target while leaving others in inventory.json', async () => {
+  test('--agent removes one target while leaving others in inventory.skill-center.json', async () => {
     const env = await createTempHome()
     registry = await startFakeRegistry({ token: 'sk_ok' })
 
@@ -380,7 +380,7 @@ describe('remove command — local remove (P1)', () => {
     )
     expect(result.exitCode).toBe(0)
 
-    const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.json`).text()) as {
+    const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.skill-center.json`).text()) as {
       items: Array<{ slug: string; targets: Array<{ agent: string }> }>
     }
     const survived = inv.items.find(i => i.slug === 'keep-others')
@@ -421,7 +421,7 @@ describe('remove command — local remove (P1)', () => {
     )
     expect(result.exitCode).toBe(0)
 
-    const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.json`).text()) as {
+    const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.skill-center.json`).text()) as {
       items: Array<{ slug: string }>
     }
     const slugs = inv.items.map(i => i.slug).sort()

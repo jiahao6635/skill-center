@@ -1,5 +1,5 @@
 /**
- * Concurrency tests for inventory.json bookkeeping.
+ * Concurrency tests for inventory.skill-center.json bookkeeping.
  *
  * inventory-store.ts uses an OS-level lock file with retry + stale-lock
  * detection. These tests exercise that path through real CLI subprocesses
@@ -27,7 +27,7 @@ function makeSkillZip(): Uint8Array {
   return zipSync({ 'SKILL.md': strToU8('# c') })
 }
 
-describe('cross-process concurrency on inventory.json', () => {
+describe('cross-process concurrency on inventory.skill-center.json', () => {
   // KNOWN BUG (documented here, not yet fixed):
   //   inventory-store.upsertTarget() reads inventory, modifies in memory,
   //   then writeAtomic() acquires the lock only over the write half. Two
@@ -77,7 +77,7 @@ describe('cross-process concurrency on inventory.json', () => {
     expect(await Bun.file(join(dirB, 'second', 'SKILL.md')).exists()).toBe(true)
 
     const inv = JSON.parse(
-      await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8')
+      await readFile(join(env.home, '.skillhub', 'inventory.skill-center.json'), 'utf-8')
     ) as { items: Array<{ slug: string }> }
     const slugs = inv.items.map(i => i.slug).sort()
     // Today: at least one slug always lands; under the lost-update race
@@ -122,7 +122,7 @@ describe('cross-process concurrency on inventory.json', () => {
     expect([0, 4]).toContain(otherCode) // other either succeeded or got conflict
 
     const inv = JSON.parse(
-      await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8')
+      await readFile(join(env.home, '.skillhub', 'inventory.skill-center.json'), 'utf-8')
     ) as { items: Array<{ slug: string; targets: Array<{ installDir: string }> }> }
     const item = inv.items.find(i => i.slug === 'race')
     expect(item).toBeDefined()
@@ -143,7 +143,7 @@ describe('cross-process concurrency on inventory.json', () => {
     // old timestamp so the store treats it as stale.
     const skillhubDir = join(env.home, '.skillhub')
     await mkdir(skillhubDir, { recursive: true })
-    const lockPath = join(skillhubDir, 'inventory.json.lock')
+    const lockPath = join(skillhubDir, 'inventory.skill-center.json.lock')
     const ancientTimestamp = Date.now() - 600_000 // 10 minutes ago — past the 30s stale threshold
     await writeFile(lockPath, JSON.stringify({ pid: 1, timestamp: ancientTimestamp }))
 
@@ -157,7 +157,7 @@ describe('cross-process concurrency on inventory.json', () => {
     expect(result.exitCode).toBe(0)
 
     const inv = JSON.parse(
-      await readFile(join(skillhubDir, 'inventory.json'), 'utf-8')
+      await readFile(join(skillhubDir, 'inventory.skill-center.json'), 'utf-8')
     ) as { items: Array<{ slug: string }> }
     expect(inv.items.find(i => i.slug === 'after-stale')).toBeDefined()
   })

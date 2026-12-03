@@ -27,11 +27,11 @@ afterEach(() => {
 })
 
 // ---------------------------------------------------------------------------
-// P0 — Happy-path install: metadata.json + inventory.json
+// P0 — Happy-path install: metadata.json + inventory.skill-center.json
 // ---------------------------------------------------------------------------
 
 describe('install command — P0', () => {
-  test('happy-path: exit 0, writes metadata.json and inventory.json', async () => {
+  test('happy-path: exit 0, writes metadata.json and inventory.skill-center.json', async () => {
     const env = await createTempHome()
     registry = await startFakeRegistry({
       token: 'sk_ok',
@@ -79,8 +79,8 @@ describe('install command — P0', () => {
     })
     expect(typeof meta.installedAt).toBe('string')
 
-    // --- inventory.json ---
-    const inventoryPath = join(env.home, '.skillhub', 'inventory.json')
+    // --- inventory.skill-center.json ---
+    const inventoryPath = join(env.home, '.skillhub', 'inventory.skill-center.json')
     const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8'))
     expect(inventory.items).toBeArray()
     const item = inventory.items.find(

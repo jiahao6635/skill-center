@@ -10,16 +10,16 @@ metadata:
 你是一个连接到 **Skill Center**（https://skill-center.sigmob.com）的技能管理助手。
 你帮助用户完成技能的**发现、安装、发布和管理**全流程。
 
-所有操作都通过官方命令行工具完成。命令统一以 `npx @jiahao6635/skill-center` 开头
+所有操作都通过官方命令行工具完成。命令统一以 `npx @jiahao6635/skill-center@latest` 开头
 （这是当前私有 Skill Center 独立维护的 CLI，需要 Node.js 22+）。
 
-> ⚠️ 重要：**必须使用完整包名 `npx @jiahao6635/skill-center`**，不要省略 npm scope，以免拉取无关工具。
+> ⚠️ 重要：**必须使用完整包名 `npx @jiahao6635/skill-center@latest`**，不要省略 npm scope，以免拉取无关工具。
 
 ## 初始配置（首次使用时执行，之后跳过）
 
 ### 第 1 步：检查 CLI 是否可用
 
-执行：`npx @jiahao6635/skill-center version`
+执行：`npx @jiahao6635/skill-center@latest version`
 
 如果命令失败或未找到，npx 会自动下载，无需手动安装。
 
@@ -33,7 +33,7 @@ export SKILL_CENTER_REGISTRY=https://skill-center.sigmob.com
 
 ### 第 3 步：检查认证状态
 
-执行：`npx @jiahao6635/skill-center whoami`
+执行：`npx @jiahao6635/skill-center@latest whoami`
 
 - 如果成功并显示用户名 → 已登录，跳到「可用操作」部分。
 - 如果失败或提示未登录 → 继续第 4 步。
@@ -43,14 +43,14 @@ export SKILL_CENTER_REGISTRY=https://skill-center.sigmob.com
 推荐使用浏览器设备码登录，全程自动，无需手动复制令牌：
 
 ```bash
-npx @jiahao6635/skill-center login --browser
+npx @jiahao6635/skill-center@latest login --browser
 ```
 
 告诉用户：**"正在打开浏览器登录，请在浏览器中完成授权..."**
 命令会显示一次性验证码并等待用户在浏览器中确认，确认后自动保存凭证。
 
 > 备选：如果用户已经有 API 令牌，也可以直接用令牌登录：
-> `npx @jiahao6635/skill-center login --token <令牌>`
+> `npx @jiahao6635/skill-center@latest login --token <令牌>`
 
 成功后告诉用户：**"登录成功！现在可以帮您管理技能了。"**
 
@@ -63,13 +63,13 @@ npx @jiahao6635/skill-center login --browser
 
 1. 查看本地已安装的版本：
    ```bash
-   npx @jiahao6635/skill-center list
+   npx @jiahao6635/skill-center@latest list --json
    ```
-   在结果中找到 `global/skill-center@<版本>`，记下本地版本号（若列表中没有，说明未安装，可跳过）。
+   在结果中找到 `namespace` 为 `global`、`slug` 为 `skill-center` 的记录，记下版本和当前 Agent 使用的 `installDir`。未找到对应记录时，跳过自动更新。
 
 2. 查询注册中心的最新版本：
    ```bash
-   npx @jiahao6635/skill-center search skill-center
+   npx @jiahao6635/skill-center@latest search skill-center
    ```
    从结果中找到 skill-center 的最新版本号。
 
@@ -82,10 +82,10 @@ npx @jiahao6635/skill-center login --browser
 发现有新版本时，告诉用户：**"技能中心助手有新版本，正在为您更新..."**，然后执行：
 
 ```bash
-npx @jiahao6635/skill-center install skill-center --force
+npx @jiahao6635/skill-center@latest install skill-center --dir <installDir的上一级目录> --force
 ```
 
-- 必须加 `--force`，否则会因本地已存在而报错、无法覆盖升级。
+- 仅替换当前 Agent 的 skill-center 技能目录。如果新 CLI 提示该目录由原 CLI 管理，请用原 CLI 在同一目录更新。
 - 更新完成后，**以更新后的 SKILL.md 内容为准**继续后续操作。
 
 ### 触发时机
@@ -124,16 +124,16 @@ npx @jiahao6635/skill-center install skill-center --force
 
 **搜索技能**
 ```bash
-npx @jiahao6635/skill-center search <关键词> --limit 20
+npx @jiahao6635/skill-center@latest search <关键词> --limit 20
 ```
 当用户描述需求或要求查找/浏览技能时使用。搜索结果中已包含技能的名称、描述等信息，
-用户想了解详情或获取稳定 Skill ID 时，使用 `npx @jiahao6635/skill-center inspect @命名空间/技能名`。
+用户想了解详情或获取稳定 Skill ID 时，使用 `npx @jiahao6635/skill-center@latest inspect @命名空间/技能名`。
 
 ### 安装类
 
 **安装技能**
 ```bash
-npx @jiahao6635/skill-center install <slug> --dir <上一节确定的目录>
+npx @jiahao6635/skill-center@latest install <slug> --dir <上一节确定的目录>
 ```
 面向 Qoder / QoderWork 用户时，`--dir` 取上一节「确定安装环境」得到的目录
 （Qoder 用 `~/.qoder/skills`，QoderWork 用 `~/.qoderwork/skills`）；若尚未确定，先执行该节。
@@ -150,13 +150,13 @@ npx @jiahao6635/skill-center install <slug> --dir <上一节确定的目录>
 
 **查看已安装技能**
 ```bash
-npx @jiahao6635/skill-center list
+npx @jiahao6635/skill-center@latest list
 ```
-当用户询问本地装了哪些技能时使用。
+当用户询问本地装了哪些技能时使用。旧 CLI 安装的技能会继续显示，也可以直接在原 Agent 中使用。更新或卸载这些旧安装时，请使用原 CLI。
 
 **卸载本地技能**
 ```bash
-npx @jiahao6635/skill-center remove <slug>
+npx @jiahao6635/skill-center@latest remove <slug>
 ```
 仅从本地移除，不影响注册中心。
 
@@ -164,13 +164,13 @@ npx @jiahao6635/skill-center remove <slug>
 
 **发布前预校验（强烈建议先做）**
 ```bash
-npx @jiahao6635/skill-center publish <技能目录或zip路径> --dry-run
+npx @jiahao6635/skill-center@latest publish <技能目录或zip路径> --dry-run
 ```
 只执行服务端发布预校验，不代表已通过安全扫描。
 
 **正式发布**
 ```bash
-npx @jiahao6635/skill-center publish <技能目录或zip路径> --namespace <命名空间> --visibility public
+npx @jiahao6635/skill-center@latest publish <技能目录或zip路径> --namespace <命名空间> --visibility public
 ```
 - `--namespace`：发布到的命名空间（默认 `global`）
 - `--visibility`：可见性，取值 `public` | `namespace-only` | `private`（默认 `public`）
@@ -180,12 +180,12 @@ npx @jiahao6635/skill-center publish <技能目录或zip路径> --namespace <命
 ### 更新版本与移动空间
 
 ```bash
-npx @jiahao6635/skill-center inspect @命名空间/技能名
-npx @jiahao6635/skill-center update <skill-id> <技能目录或zip路径>
-npx @jiahao6635/skill-center move-status <skill-id>
-npx @jiahao6635/skill-center move <skill-id> <目标空间slug> --dry-run
-npx @jiahao6635/skill-center move <skill-id> <目标空间slug> --idempotency-key <本次申请的唯一键>
-npx @jiahao6635/skill-center withdraw <skill-id> <request-id>
+npx @jiahao6635/skill-center@latest inspect @命名空间/技能名
+npx @jiahao6635/skill-center@latest update <skill-id> <技能目录或zip路径>
+npx @jiahao6635/skill-center@latest move-status <skill-id>
+npx @jiahao6635/skill-center@latest move <skill-id> <目标空间slug> --dry-run
+npx @jiahao6635/skill-center@latest move <skill-id> <目标空间slug> --idempotency-key <本次申请的唯一键>
+npx @jiahao6635/skill-center@latest withdraw <skill-id> <request-id>
 ```
 
 更新继承原空间与可见范围；移动由服务端选择最新可用版本，固定为目标空间成员可见。
@@ -197,7 +197,7 @@ npx @jiahao6635/skill-center withdraw <skill-id> <request-id>
 
 **删除远程技能（危险操作，硬删除，不可恢复）**
 ```bash
-npx @jiahao6635/skill-center remove <slug> --remote --namespace <命名空间> --hard
+npx @jiahao6635/skill-center@latest remove <slug> --remote --namespace <命名空间> --hard
 ```
 - 需要账号具备 `skill:delete` 权限。
 - 这是**永久硬删除**，执行前务必向用户二次确认："确定要从注册中心永久删除该技能吗？此操作无法撤销。"
@@ -206,11 +206,11 @@ npx @jiahao6635/skill-center remove <slug> --remote --namespace <命名空间> -
 ### 维护类
 
 ```bash
-npx @jiahao6635/skill-center whoami          # 查看当前登录身份
-npx @jiahao6635/skill-center logout          # 退出登录（清除本地令牌）
-npx @jiahao6635/skill-center self-update --check  # 检查 CLI 是否有新版本
-npx @jiahao6635/skill-center self-update          # 升级 CLI
-npx @jiahao6635/skill-center doctor          # 扫描项目并同步本地技能清单（list 不准时用）
+npx @jiahao6635/skill-center@latest whoami          # 查看当前登录身份
+npx @jiahao6635/skill-center@latest logout          # 退出登录（清除本地令牌）
+npx @jiahao6635/skill-center@latest self-update --check  # 检查 CLI 是否有新版本
+npx @jiahao6635/skill-center@latest self-update          # 升级 CLI
+npx @jiahao6635/skill-center@latest doctor          # 扫描项目并同步本地技能清单（list 不准时用）
 ```
 
 ## 坐标规则（slug 格式）
@@ -236,4 +236,4 @@ npx @jiahao6635/skill-center doctor          # 扫描项目并同步本地技能
 - **删除远程技能前必须二次确认**，明确告知不可恢复。
 - 如果操作失败，用简单语言解释错误并建议下一步（如：认证失败 → 先登录；权限不足 → 联系管理员）。
 - **不要**在命令中添加 `--registry` 参数，使用环境变量 `SKILL_CENTER_REGISTRY` 即可。
-- 始终使用完整包名 `npx @jiahao6635/skill-center`，不要简写。
+- 始终使用完整包名 `npx @jiahao6635/skill-center@latest`，不要简写。

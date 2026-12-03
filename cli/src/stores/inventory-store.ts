@@ -1,6 +1,9 @@
-import { open, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { open, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { joinPath, userStateDir, ensureDir, pathExists } from '../platform/paths'
+import { z } from 'zod'
+import { CliError } from '../shared/errors'
+import { EXIT } from '../shared/constants'
 
 export interface InventoryTarget {
   agent: string
@@ -21,16 +24,73 @@ export interface Inventory {
   items: InventoryItem[]
 }
 
+const text = z.string().min(1)
+const targetSchema = z.object({ agent: text, rootDir: text, installDir: text, installedAt: text, version: text.optional() }).passthrough()
+const itemSchema = z.object({ registry: text, namespace: text, slug: text, version: text.optional(), targets: z.array(targetSchema) }).passthrough()
+
 export class InventoryStore {
   readonly path: string
+  readonly legacyPath: string
 
   constructor(home?: string) {
-    this.path = joinPath(userStateDir(home), 'inventory.json')
+    this.path = joinPath(userStateDir(home), 'inventory.skill-center.json')
+    this.legacyPath = joinPath(userStateDir(home), 'inventory.json')
   }
 
   async read(): Promise<Inventory> {
+    const [owned, legacy] = await Promise.all([this.readOwned(), this.readLegacy()])
+    return { items: [...owned.items, ...legacy.items] }
+  }
+
+  async readOwned(): Promise<Inventory> {
     if (!(await pathExists(this.path))) return { items: [] }
-    return JSON.parse(await readFile(this.path, 'utf-8')) as Inventory
+    const schema = z.object({ items: z.array(itemSchema.extend({ version: text })) }).passthrough()
+    return schema.parse(JSON.parse(await readFile(this.path, 'utf-8'))) as Inventory
+  }
+
+  async readLegacy(): Promise<Inventory> {
+    if (!(await pathExists(this.legacyPath))) return { items: [] }
+    const value: unknown = JSON.parse(await readFile(this.legacyPath, 'utf-8'))
+    const source = z.union([
+      z.object({ schemaVersion: z.union([z.literal(2), z.literal(3)]), records: z.array(itemSchema) }),
+      z.object({ items: z.array(itemSchema) })
+    ]).parse(value)
+    const records = 'records' in source ? source.records : source.items
+    return { items: records.flatMap(item => item.targets.map(target => {
+      const version = target.version ?? item.version
+      if (!version) throw new Error('Invalid inventory: target version is missing')
+      return { registry: item.registry, namespace: item.namespace, slug: item.slug, version, targets: [target] }
+    })) }
+  }
+
+  async assertIndependentTargets(paths: string[]): Promise<void> {
+    const legacy = await this.readLegacy()
+    const canonical = async (path: string): Promise<string> => {
+      const absolute = resolve(path)
+      let ancestor = absolute
+      for (;;) {
+        try { return resolve(await realpath(ancestor), relative(ancestor, absolute)) } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+          const parent = dirname(ancestor)
+          if (parent === ancestor) throw error
+          ancestor = parent
+        }
+      }
+    }
+    const overlaps = (a: string, b: string): boolean => {
+      const rel = relative(a, b)
+      return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`))
+    }
+    const legacyPaths = await Promise.all(legacy.items.flatMap(item => item.targets.map(target => canonical(target.installDir))))
+    for (const path of paths) {
+      const candidate = await canonical(path)
+      if (legacyPaths.some(existing => overlaps(existing, candidate) || overlaps(candidate, existing))) {
+        throw new CliError('installation is managed by the original CLI', EXIT.filesystem, {
+          path,
+          next: 'use the original CLI to update or remove this installation, or select a different directory'
+        })
+      }
+    }
   }
 
   async write(inventory: Inventory): Promise<void> {
@@ -119,7 +179,7 @@ export class InventoryStore {
     version: string,
     target: InventoryTarget
   ): Promise<void> {
-    const inventory = await this.read()
+    const inventory = await this.readOwned()
     let item = inventory.items.find(
       i => i.registry === registry && i.namespace === namespace && i.slug === slug
     )
@@ -138,7 +198,7 @@ export class InventoryStore {
   }
 
   async removeTarget(registry: string, namespace: string, slug: string, installDir: string): Promise<boolean> {
-    const inventory = await this.read()
+    const inventory = await this.readOwned()
     const item = inventory.items.find(i => i.registry === registry && i.namespace === namespace && i.slug === slug)
     if (!item) return false
     const idx = item.targets.findIndex(t => t.installDir === installDir)
@@ -152,7 +212,7 @@ export class InventoryStore {
   }
 
   async removeTargetsByInstallDir(installDir: string): Promise<number> {
-    const inventory = await this.read()
+    const inventory = await this.readOwned()
     let removed = 0
     for (const item of inventory.items) {
       const before = item.targets.length

@@ -135,7 +135,7 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     // Pre-seed old inventory with one item NOT in current cwd
-    const inventoryPath = join(home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(home, '.skillhub', 'inventory.skill-center.json')
     await mkdir(join(home, '.skillhub'), { recursive: true })
     await writeFile(inventoryPath, JSON.stringify({
       items: [
@@ -196,7 +196,7 @@ describe('doctor-service', () => {
     const installDir = join(cwd, '.codex', 'skills', 'pdf-parser')
 
     // Pre-seed old inventory with pdf-parser v1.0.0 at specific installDir
-    const inventoryPath = join(home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(home, '.skillhub', 'inventory.skill-center.json')
     await mkdir(join(home, '.skillhub'), { recursive: true })
     await writeFile(inventoryPath, JSON.stringify({
       items: [
@@ -246,7 +246,7 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     // Pre-seed old inventory with image-resizer at /external/proj (NOT in cwd)
-    const inventoryPath = join(home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(home, '.skillhub', 'inventory.skill-center.json')
     await mkdir(join(home, '.skillhub'), { recursive: true })
     await writeFile(inventoryPath, JSON.stringify({
       items: [

@@ -24,7 +24,7 @@ skill-center namespaces --page 0 --size 20
 服务地址优先级：`--registry` → `SKILL_CENTER_REGISTRY` → 旧 `SKILLHUB_REGISTRY` → 已保存配置 → 默认地址。
 令牌优先级：`--token` → `SKILL_CENTER_TOKEN` → 旧 `SKILLHUB_TOKEN` → 当前服务的已保存令牌。
 
-`login --token <token>` 可保存令牌；`logout` 只删除当前服务的令牌。兼容旧版 `~/.skillhub/config.json`、`credentials.json` 和 `inventory.json`，无需重新安装已有技能。若旧配置指向上游，请先执行：
+`login --token <token>` 可保存令牌；`logout` 只删除当前服务的令牌。沿用旧版 `~/.skillhub/config.json` 和 `credentials.json`；旧 `inventory.json` 中的安装记录可在 `list` 中只读查看，旧技能无需重新安装。若旧配置指向上游，请先执行：
 
 ```bash
 skill-center login --browser --registry https://skill-center.sigmob.com
@@ -42,7 +42,7 @@ skill-center doctor
 
 支持 `@namespace/slug`、`namespace/slug`、旧 `namespace--slug`，仅提供 slug 时默认 `global`。`--namespace` 可覆盖空间。
 保留旧版 Agent 目录识别；`--dir` 可使用任意 Agent 的技能目录，不能与 `--agent` / `--scope` 同用。
-安装已有技能的新版本使用 `install ... --force`。`update` 用于上传服务端版本。
+新安装记录写入 `~/.skillhub/inventory.skill-center.json`，与原清单分开。原清单包含的安装（包括本 CLI 1.0.0 安装）请继续使用原来的 CLI 更新或卸载，或选择不同目录安装；本 CLI 不会覆盖或删除这些目录。两个 CLI 不应同时操作同一目录。新清单管理的技能可用 `install ... --force` 更新；`update` 用于上传服务端版本。
 
 ## 发布与更新
 

@@ -99,7 +99,7 @@ describe('installSkill', () => {
     const rootDir = await mkdtemp(join(tmpdir(), 'skillhub-install-root-'))
     const skillDir = join(rootDir, 'demo')
     await mkdir(skillDir, { recursive: true })
-    const inventoryPath = join(home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(home, '.skillhub', 'inventory.skill-center.json')
     await mkdir(join(home, '.skillhub'), { recursive: true })
     await writeFile(inventoryPath, JSON.stringify({
       items: [{
@@ -139,7 +139,7 @@ describe('installSkill', () => {
     const skillDir = join(rootDir, 'demo')
     await mkdir(skillDir, { recursive: true })
     await writeFile(join(skillDir, 'SKILL.md'), '# Old')
-    const inventoryPath = join(home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(home, '.skillhub', 'inventory.skill-center.json')
     await mkdir(join(home, '.skillhub'), { recursive: true })
     await writeFile(inventoryPath, JSON.stringify({
       items: [{

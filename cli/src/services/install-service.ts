@@ -21,14 +21,15 @@ export interface InstallOptions {
 }
 
 export async function installSkill(options: InstallOptions): Promise<{ installed: Array<{ agent: string; dir: string }> }> {
+  const store = new InventoryStore(options.home)
+  await store.assertIndependentTargets(options.targets.map(target => join(target.rootDir, options.slug)))
+  await store.readOwned()
   const client = new SkillHubClient(options.registry, options.token)
   const resolved = await client.resolve(options.namespace, options.slug, options.version)
   const response = await client.download(options.namespace, options.slug, resolved.version)
   const buffer = await readBoundedResponseBody(response)
 
   const installed: Array<{ agent: string; dir: string }> = []
-  const store = new InventoryStore(options.home)
-
   for (const target of options.targets) {
     const skillDir = join(target.rootDir, options.slug)
 

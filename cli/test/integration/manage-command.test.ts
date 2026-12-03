@@ -123,7 +123,7 @@ test('removing a native coordinate preserves other namespaces with the same slug
     items.push({ registry, namespace, slug: 'demo', version: '1.0.0', targets: [{ agent: 'custom', rootDir, installDir, installedAt: new Date().toISOString() }] })
   }
   await mkdir(join(home, '.skillhub'))
-  await writeFile(join(home, '.skillhub', 'inventory.json'), JSON.stringify({ items }))
+  await writeFile(join(home, '.skillhub', 'inventory.skill-center.json'), JSON.stringify({ items }))
   const result = await run(['remove', '@team/demo'])
   expect(result.exitCode).toBe(0)
   expect(JSON.parse(result.stdout).removed.map((item: { namespace: string }) => item.namespace)).toEqual(['team'])
