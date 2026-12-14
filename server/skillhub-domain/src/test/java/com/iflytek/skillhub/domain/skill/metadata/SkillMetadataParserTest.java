@@ -12,6 +12,20 @@ class SkillMetadataParserTest {
     private final SkillMetadataParser parser = new SkillMetadataParser();
 
     @Test
+    void rewriteVersionExpandsFlowCollectionsAndPreservesMarkdown() {
+        String source = "---\r\nname: demo\r\ndescription: 'before --- after'\r\n"
+                + "metadata: {author: team, tags: [one, two]}\r\n---\r\n\r\n  示例\r\n";
+
+        String rewritten = parser.rewriteVersion(source, "2.0.0");
+
+        assertTrue(rewritten.contains("\r\nmetadata:\r\n  author: team\r\n  tags:\r\n"));
+        assertTrue(rewritten.endsWith("\r\nversion: 2.0.0\r\n---\r\n\r\n  示例\r\n"));
+        SkillMetadata parsed = parser.parse(rewritten);
+        assertEquals("before --- after", parsed.description());
+        assertEquals(parser.parse(source).frontmatter().get("metadata"), parsed.frontmatter().get("metadata"));
+    }
+
+    @Test
     void testParseStandardFrontmatterAndBody() {
         String content = """
             ---

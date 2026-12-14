@@ -29,6 +29,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
@@ -964,8 +966,14 @@ class SkillPublishServiceTest {
         verify(skillRepository).save(skill);
     }
 
-    @Test
-    void testRereleasePublishedVersion_ShouldCloneFilesAndSubmitForReview() throws Exception {
+    private void useRealMetadataParser() {
+        when(skillMetadataParser.rewriteVersion(anyString(), anyString())).thenCallRealMethod();
+        when(skillMetadataParser.parse(anyString())).thenCallRealMethod();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\nHello world\n", "\n\n    中文示例  \n\n---\n正文\n\n", "\r\n  Body\r\n", "\nBody", "\n", ""})
+    void testRereleasePublishedVersion_ShouldCloneFilesAndSubmitForReview(String suffix) throws Exception {
         String publisherId = "user-100";
         Skill skill = new Skill(1L, "demo-skill", publisherId, SkillVisibility.PUBLIC);
         setId(skill, 11L);
@@ -984,20 +992,11 @@ class SkillPublishServiceTest {
                 name: Demo Skill
                 description: Original summary
                 version: 1.2.3
-                ---
-                Hello world
-                """;
+                ---""" + suffix;
         byte[] readmeBytes = "# Demo".getBytes(StandardCharsets.UTF_8);
 
         SkillFile skillMdFile = new SkillFile(sourceVersion.getId(), "SKILL.md", (long) sourceSkillMd.getBytes(StandardCharsets.UTF_8).length, "text/markdown", "hash1", "skills/11/21/SKILL.md");
         SkillFile readmeFile = new SkillFile(sourceVersion.getId(), "README.md", (long) readmeBytes.length, "text/markdown", "hash2", "skills/11/21/README.md");
-
-        SkillMetadata rereleaseMetadata = new SkillMetadata(
-                "Demo Skill",
-                "Original summary",
-                "1.2.4",
-                "Hello world",
-                Map.of("name", "Demo Skill", "description", "Original summary", "version", "1.2.4"));
 
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
@@ -1008,7 +1007,7 @@ class SkillPublishServiceTest {
         when(objectStorageService.getObject(skillMdFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(sourceSkillMd.getBytes(StandardCharsets.UTF_8)));
         when(objectStorageService.getObject(readmeFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(readmeBytes));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
-        when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
+        useRealMetadataParser();
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {
             SkillVersion saved = invocation.getArgument(0);
@@ -1034,11 +1033,13 @@ class SkillPublishServiceTest {
         // Review task should be created for PUBLIC skill
         verify(reviewTaskRepository).save(any());
         verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
-        verify(skillPackageValidator).validate(argThat(entries ->
-                entries.size() == 2
-                        && entries.stream().anyMatch(entry ->
-                        entry.path().equals("SKILL.md")
-                                && new String(entry.content(), StandardCharsets.UTF_8).contains("version: 1.2.4"))));
+        ArgumentCaptor<List<PackageEntry>> entries = ArgumentCaptor.captor();
+        verify(skillPackageValidator).validate(entries.capture());
+        assertEquals(2, entries.getValue().size());
+        PackageEntry rewritten = entries.getValue().stream()
+                .filter(entry -> entry.path().equals("SKILL.md")).findFirst().orElseThrow();
+        assertEquals(sourceSkillMd.replace("version: 1.2.3", "version: 1.2.4"),
+                new String(rewritten.content(), StandardCharsets.UTF_8));
         verify(prePublishValidator).validate(any());
     }
 
@@ -1093,13 +1094,6 @@ class SkillPublishServiceTest {
 
         SkillFile skillMdFile = new SkillFile(sourceVersion.getId(), "SKILL.md", (long) sourceSkillMd.getBytes(StandardCharsets.UTF_8).length, "text/markdown", "hash1", "skills/11/21/SKILL.md");
 
-        SkillMetadata rereleaseMetadata = new SkillMetadata(
-                "Demo Skill",
-                "Original summary",
-                "1.2.4",
-                "Hello world",
-                Map.of("name", "Demo Skill", "description", "Original summary", "version", "1.2.4"));
-
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
         when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
@@ -1108,7 +1102,7 @@ class SkillPublishServiceTest {
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
         when(objectStorageService.getObject(skillMdFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(sourceSkillMd.getBytes(StandardCharsets.UTF_8)));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
-        when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
+        useRealMetadataParser();
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {
             SkillVersion saved = invocation.getArgument(0);
@@ -1156,9 +1150,6 @@ class SkillPublishServiceTest {
 
         String sourceSkillMd = "---\nname: Demo Skill\ndescription: Original summary\nversion: 1.2.3\n---\nHello world";
         SkillFile skillMdFile = new SkillFile(sourceVersion.getId(), "SKILL.md", (long) sourceSkillMd.getBytes(StandardCharsets.UTF_8).length, "text/markdown", "hash1", "skills/11/21/SKILL.md");
-        SkillMetadata rereleaseMetadata = new SkillMetadata(
-                "Demo Skill", "Original summary", "1.2.4", "Hello world",
-                Map.of("name", "Demo Skill", "description", "Original summary", "version", "1.2.4"));
 
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
@@ -1168,7 +1159,7 @@ class SkillPublishServiceTest {
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
         when(objectStorageService.getObject(skillMdFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(sourceSkillMd.getBytes(StandardCharsets.UTF_8)));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
-        when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
+        useRealMetadataParser();
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.warn(List.of(
                 "SKILL.md line 5 contains a value that looks like a secret or token.")));
 
@@ -1200,9 +1191,6 @@ class SkillPublishServiceTest {
 
         String sourceSkillMd = "---\nname: Demo Skill\ndescription: Original summary\nversion: 1.2.3\n---\nHello world";
         SkillFile skillMdFile = new SkillFile(sourceVersion.getId(), "SKILL.md", (long) sourceSkillMd.getBytes(StandardCharsets.UTF_8).length, "text/markdown", "hash1", "skills/11/21/SKILL.md");
-        SkillMetadata rereleaseMetadata = new SkillMetadata(
-                "Demo Skill", "Original summary", "1.2.4", "Hello world",
-                Map.of("name", "Demo Skill", "description", "Original summary", "version", "1.2.4"));
 
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
@@ -1212,7 +1200,7 @@ class SkillPublishServiceTest {
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
         when(objectStorageService.getObject(skillMdFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(sourceSkillMd.getBytes(StandardCharsets.UTF_8)));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
-        when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
+        useRealMetadataParser();
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.warn(List.of(
                 "SKILL.md line 5 contains a value that looks like a secret or token.")));
         when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {

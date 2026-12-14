@@ -1,10 +1,12 @@
 package com.iflytek.skillhub.domain.skill.metadata;
 
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Parses `SKILL.md` frontmatter and body content into the normalized metadata model used by the
@@ -13,30 +15,51 @@ import java.util.Map;
 public class SkillMetadataParser {
 
     private static final String FRONTMATTER_DELIMITER = "---";
+    private static final Pattern CLOSING_DELIMITER = Pattern.compile("(?m)^---[ \\t]*$");
+
+    private record ParsedDocument(SkillMetadata metadata, int closingDelimiterStart) {}
 
     public SkillMetadata parse(String content) {
+        return parseDocument(content).metadata();
+    }
+
+    public String rewriteVersion(String content, String targetVersion) {
+        ParsedDocument document = parseDocument(content);
+        Map<String, Object> frontmatter = new LinkedHashMap<>(document.metadata().frontmatter());
+        frontmatter.put("version", targetVersion);
+
+        DumperOptions options = new DumperOptions();
+        options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        if (content.startsWith(FRONTMATTER_DELIMITER + "\r\n")) {
+            options.setLineBreak(DumperOptions.LineBreak.WIN);
+        }
+        // Keep the original closing delimiter and Markdown verbatim, including final newlines.
+        return FRONTMATTER_DELIMITER + options.getLineBreak().getString() + new Yaml(options).dump(frontmatter)
+                + content.substring(document.closingDelimiterStart());
+    }
+
+    private ParsedDocument parseDocument(String content) {
         if (content == null || content.isBlank()) {
             throw new DomainBadRequestException("error.skill.metadata.content.empty");
         }
 
-        String trimmedContent = content.trim();
-
-        if (!trimmedContent.startsWith(FRONTMATTER_DELIMITER)) {
+        int start = content.indexOf(FRONTMATTER_DELIMITER);
+        if (start < 0 || !content.substring(0, start).isBlank()) {
             throw new DomainBadRequestException("error.skill.metadata.frontmatter.missingStart");
         }
 
-        int firstDelimiterEnd = trimmedContent.indexOf('\n', FRONTMATTER_DELIMITER.length());
+        int firstDelimiterEnd = content.indexOf('\n', start + FRONTMATTER_DELIMITER.length());
         if (firstDelimiterEnd == -1) {
             throw new DomainBadRequestException("error.skill.metadata.frontmatter.missingContent");
         }
 
-        int secondDelimiterStart = trimmedContent.indexOf(FRONTMATTER_DELIMITER, firstDelimiterEnd + 1);
-        if (secondDelimiterStart == -1) {
+        var closingDelimiter = CLOSING_DELIMITER.matcher(content);
+        if (!closingDelimiter.find(firstDelimiterEnd + 1)) {
             throw new DomainBadRequestException("error.skill.metadata.frontmatter.missingEnd");
         }
 
-        String yamlContent = trimmedContent.substring(firstDelimiterEnd + 1, secondDelimiterStart).trim();
-        String body = trimmedContent.substring(secondDelimiterStart + FRONTMATTER_DELIMITER.length()).trim();
+        String yamlContent = content.substring(firstDelimiterEnd + 1, closingDelimiter.start());
+        String body = content.substring(closingDelimiter.end()).trim();
 
         Map<String, Object> frontmatter;
         try {
@@ -54,7 +77,8 @@ public class SkillMetadataParser {
             version = extractNestedOptionalField(frontmatter, "metadata", "version");
         }
 
-        return new SkillMetadata(name, description, version, body, frontmatter);
+        return new ParsedDocument(new SkillMetadata(name, description, version, body, frontmatter),
+                closingDelimiter.start());
     }
 
     private Map<String, Object> parseFrontmatter(String yamlContent) {

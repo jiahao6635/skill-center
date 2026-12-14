@@ -27,7 +27,6 @@ import com.iflytek.skillhub.domain.skill.validation.ValidationResult;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.yaml.snakeyaml.Yaml;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -39,13 +38,13 @@ import java.io.IOException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -207,7 +206,7 @@ public class SkillPublishService {
 
         SkillMetadata metadata;
         try {
-            metadata = skillMetadataParser.parse(new String(skillMd.content(), java.nio.charset.StandardCharsets.UTF_8));
+            metadata = skillMetadataParser.parse(new String(skillMd.content(), StandardCharsets.UTF_8));
         } catch (Exception e) {
             errors.add("Invalid SKILL.md: " + e.getMessage());
             return new DryRunResult(false, errors, warnings, null, null);
@@ -400,7 +399,7 @@ public class SkillPublishService {
                 .findFirst()
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.publish.skillMd.notFound"));
 
-        String skillMdContent = new String(skillMd.content());
+        String skillMdContent = new String(skillMd.content(), StandardCharsets.UTF_8);
         SkillMetadata metadata = skillMetadataParser.parse(skillMdContent);
         String skillSlug = SlugValidator.slugify(metadata.name());
         if (visibility == SkillVisibility.PRIVATE && targetSkillId == null) {
@@ -889,7 +888,8 @@ public class SkillPublishService {
         for (SkillFile file : files) {
             byte[] content = readAllBytes(objectStorageService.getObject(file.getStorageKey()));
             if ("SKILL.md".equals(file.getFilePath())) {
-                content = rewriteSkillMdVersion(content, targetVersion);
+                String skillMd = new String(content, StandardCharsets.UTF_8);
+                content = skillMetadataParser.rewriteVersion(skillMd, targetVersion).getBytes(StandardCharsets.UTF_8);
             }
             entries.add(new PackageEntry(
                     file.getFilePath(),
@@ -907,18 +907,6 @@ public class SkillPublishService {
         } catch (IOException e) {
             throw new IllegalStateException("Failed to read stored skill file", e);
         }
-    }
-
-    private byte[] rewriteSkillMdVersion(byte[] content, String targetVersion) {
-        String skillMdContent = new String(content);
-        SkillMetadata metadata = skillMetadataParser.parse(skillMdContent);
-        Map<String, Object> frontmatter = new LinkedHashMap<>(metadata.frontmatter());
-        frontmatter.put("version", targetVersion);
-        String rewritten = "---\n"
-                + new Yaml().dump(frontmatter).trim()
-                + "\n---\n"
-                + metadata.body();
-        return rewritten.getBytes();
     }
 
     private List<Map<String, Object>> buildManifest(List<PackageEntry> entries) {
